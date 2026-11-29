@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ASCII Studio</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+ <h1>ascii studio</h1>
+ <p>Turn any photo into text art. Everything runs inside this page, so your picture never leaves your device.</p>
+</header>
+
+<div class="app">
+ <main class="stage">
+  <div class="screen" id="screen">
+   <canvas id="cv" aria-label="ASCII art preview"></canvas>
+   <div id="empty" role="button" tabindex="0"><b>Drop a photo here</b><span>or tap to choose one. You can also paste from the clipboard.</span></div>
+  </div>
+  <div class="bar">
+   <button class="btn main" id="copy">Copy text</button>
+   <button class="btn" id="txt">Save .txt</button>
+   <button class="btn" id="png">Save image</button>
+   <span class="msg" id="msg" aria-live="polite"></span>
+  </div>
+ </main>
+
+ <aside class="panel">
+  <section class="sec">
+   <h2>Photo</h2>
+   <div class="chips">
+    <label class="btn main" for="file" style="color:var(--accink);font-size:14px">Choose photo</label>
+    <input type="file" id="file" accept="image/*">
+    <button class="btn" id="sample">Try a sample</button>
+   </div>
+   <div class="row"><label for="cols">Width in characters <output id="colsO"></output></label>
+    <input type="range" id="cols" min="20" max="300" value="110"></div>
+   <div class="row"><label for="asp">Character height <output id="aspO"></output></label>
+    <input type="range" id="asp" min="1.2" max="2.8" step="0.1" value="2"></div>
+  </section>
+
+  <section class="sec">
+   <h2>Characters</h2>
+   <div class="chips" id="presets"></div>
+   <div class="row"><label for="set">Your own set, lightest to densest</label>
+    <input type="text" id="set" autocomplete="off" spellcheck="false" value=" .:-=+*#%@"></div>
+  </section>
+
+  <section class="sec">
+   <h2>Color</h2>
+   <div class="chips" id="modes">
+    <button class="chip" data-mode="grad">Gradient</button>
+    <button class="chip" data-mode="mono">Single</button>
+    <button class="chip" data-mode="two">Two-tone</button>
+    <button class="chip" data-mode="orig">Photo colors</button>
+   </div>
+   <div class="row" data-for="grad"><span class="lbl">Palette</span><div class="chips" id="pals"></div></div>
+   <div class="row" data-for="mono two"><span class="lbl">Main color</span><div class="colors"><input type="color" id="c1" value="#7dffb0" aria-label="Main color"></div></div>
+   <div class="row" data-for="two"><span class="lbl">Highlight color</span><div class="colors"><input type="color" id="c2" value="#ff5ec4" aria-label="Highlight color"></div></div>
+   <div class="row"><span class="lbl">Background</span>
+    <div class="colors"><input type="color" id="bg" value="#0e1116" aria-label="Background color">
+     <button class="chip" data-bg="#0e1116">Dark</button><button class="chip" data-bg="#000000">Black</button><button class="chip" data-bg="#f6f3ea">Paper</button><button class="chip" data-bg="#ffffff">White</button></div></div>
+  </section>
+
+  <section class="sec">
+   <h2>Tone</h2>
+   <div class="row"><label for="br">Brightness <output id="brO"></output></label><input type="range" id="br" min="-60" max="60" value="0"></div>
+   <div class="row"><label for="ct">Contrast <output id="ctO"></output></label><input type="range" id="ct" min="-50" max="150" value="30"></div>
+   <label class="check"><input type="checkbox" id="inv"> Flip light and dark</label>
+  </section>
+ </aside>
+</div>
+
+<script src="js/script.js"></script>
+</body>
+</html>
