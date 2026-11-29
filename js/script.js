@@ -319,7 +319,7 @@ addEventListener('resize',()=>{if(st.fit)view()});
 
 /* ---------- loading images & videos ---------- */
 const vid=document.createElement('video');
-vid.muted=true;vid.playsInline=true;vid.crossOrigin='anonymous';
+vid.muted=true;vid.playsInline=true;vid.preload='auto';vid.crossOrigin='anonymous';
 let vidUrl='',vidRaf=0,vidLast=0,vidCancel=false,vidBusy=false;
 let audioCtx=null,audioSrc=null,audioDest=null,audioGain=null;
 function ensureAudioGraph(){
@@ -383,19 +383,24 @@ function fromVideo(f){
  stopVid();
  if(vidUrl)URL.revokeObjectURL(vidUrl);
  vidUrl=URL.createObjectURL(f);
- vid.src=vidUrl;
  vid.onloadedmetadata=()=>{
   const w=vid.videoWidth,h=vid.videoHeight,k=Math.min(1,1280/Math.max(w,h));
   src=document.createElement('canvas');src.width=Math.max(1,Math.round(w*k));src.height=Math.max(1,Math.round(h*k));
   st.sourceKind='video';
   $('#empty').hidden=true;st.fit=true;
   $('#vidCtrl').hidden=false;$('#menuGif').hidden=false;$('#menuWebm').hidden=false;$('#menuWebmAudio').hidden=false;
-  $('#vidSeek').max=vid.duration||1;$('#vidSeek').value=0;
+  $('#vidSeek').max=isFinite(vid.duration)?vid.duration:10;$('#vidSeek').value=0;
   if(f.name&&$('#title').value==='Untitled artwork')$('#title').value=f.name.replace(/\.[^.]+$/,'').slice(0,40);
-  vid.currentTime=0;
-  vid.onseeked=()=>{vid.onseeked=null;drawVidFrame();openSec('s-video');if(matchMedia('(max-width:900px)').matches)sheet(false)};
+ };
+ vid.onloadeddata=()=>{
+  vid.onloadeddata=null;
+  drawVidFrame();
+  openSec('s-video');
+  if(matchMedia('(max-width:900px)').matches)sheet(false);
  };
  vid.onerror=()=>flash("That video format couldn't be played in this browser.",1);
+ vid.src=vidUrl;
+ vid.load();
 }
 vid.onended=()=>{updatePlayBtn();if(vidRaf){cancelAnimationFrame(vidRaf);vidRaf=0}};
 
@@ -411,8 +416,9 @@ function useImage(el,name){
 }
 function fromFile(f){
  if(!f)return;
- if(/^video\//.test(f.type))return fromVideo(f);
- if(!/^image\/(png|jpe?g|webp|gif|bmp|avif)$/.test(f.type))return flash('Unsupported file. Use PNG, JPEG, WebP, GIF, MP4 or WebM.',1);
+ const nm=f.name||'';
+ if(/^video\//.test(f.type)||/\.(mp4|webm|mov|m4v|ogg|ogv)$/i.test(nm))return fromVideo(f);
+ if(!/^image\/(png|jpe?g|webp|gif|bmp|avif|svg\+xml)$/.test(f.type)&&!/\.(png|jpe?g|webp|gif|bmp|avif|svg)$/i.test(nm))return flash('Unsupported file. Use PNG, JPEG, WebP, GIF, MP4 or WebM.',1);
  if(f.size>25e6)return flash('That image is larger than 25 MB.',1);
  const u=URL.createObjectURL(f),i=new Image();
  i.onload=()=>{useImage(i,f.name);URL.revokeObjectURL(u);if(matchMedia('(max-width:900px)').matches)sheet(false)};
@@ -442,9 +448,9 @@ $('#expGifBtn').onclick=()=>exp('gif');
 $('#expVidAudioBtn').onclick=()=>exp('webm-audio');
 $('#expVidMuteBtn').onclick=()=>exp('webm');
 $('#cancelVidExp').onclick=()=>{vidCancel=true};
-['dragenter','dragover'].forEach(t=>$('#screen').addEventListener(t,e=>{e.preventDefault();$('#empty').classList.add('drag')}));
-['dragleave','drop'].forEach(t=>$('#screen').addEventListener(t,e=>{e.preventDefault();$('#empty').classList.remove('drag')}));
-$('#screen').addEventListener('drop',e=>fromFile(e.dataTransfer.files[0]));
+['dragenter','dragover'].forEach(t=>addEventListener(t,e=>{e.preventDefault();$('#empty').classList.add('drag')}));
+['dragleave','drop'].forEach(t=>addEventListener(t,e=>{e.preventDefault();if(t==='drop'||!e.relatedTarget)$('#empty').classList.remove('drag')}));
+addEventListener('drop',e=>{const f=e.dataTransfer?.files?.[0];if(f)fromFile(f)});
 addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])][0];if(f)fromFile(f)});
 
 /* ---------- export ---------- */
