@@ -25,7 +25,10 @@ const IC={
  check:'<path d="m5 13 4 4L19 7"/>',
  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.2a1.6 1.6 0 0 0-1.5 1z"/>',
- trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'
+ trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+ video:'<rect x="2" y="5" width="14" height="14" rx="2"/><path d="m16 10 6-3v10l-6-3z"/>',
+ play:'<polygon points="6 4 20 12 6 20 6 4"/>',
+ pause:'<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>'
 };
 $$('i[data-ic]').forEach(e=>{e.outerHTML=`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[e.dataset.ic]||''}</svg>`});
 
@@ -202,6 +205,7 @@ function buildTextCanvas(triggerRender=true){
   lines.forEach((ln,i)=>x.fillText(ln,ax,pad+i*lh));
  }
  st.sourceKind='text';
+ stopVid();$('#vidCtrl').hidden=true;$('#menuGif').hidden=true;$('#menuWebm').hidden=true;
  src=c;
  $('#empty').hidden=true;
  st.fit=true;
@@ -316,8 +320,64 @@ function zoom(k){
 }
 addEventListener('resize',()=>{if(st.fit)view()});
 
-/* ---------- loading images ---------- */
+/* ---------- loading images & videos ---------- */
+const vid=document.createElement('video');
+vid.muted=true;vid.playsInline=true;vid.crossOrigin='anonymous';
+let vidUrl='',vidRaf=0,vidLast=0,vidCancel=false,vidBusy=false;
+const fmtTime=t=>{t=Math.max(0,Math.floor(t||0));return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`};
+function stopVid(){
+ if(vidRaf){cancelAnimationFrame(vidRaf);vidRaf=0}
+ if(!vid.paused)vid.pause();
+ updatePlayBtn();
+}
+function updatePlayBtn(){
+ const b=$('#vidPlay'),playing=!vid.paused&&!vid.ended;
+ b.innerHTML=`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${playing?IC.pause:IC.play}</svg><span>${playing?'Pause':'Play'}</span>`;
+}
+function drawVidFrame(){
+ if(!vid.videoWidth||!src)return;
+ src.getContext('2d').drawImage(vid,0,0,src.width,src.height);
+ $('#vidSeek').value=vid.currentTime;
+ $('#vidTime').textContent=`${fmtTime(vid.currentTime)} / ${fmtTime(vid.duration)}`;
+ render();
+}
+function vidTick(ts){
+ if(vid.paused||vid.ended){updatePlayBtn();vidRaf=0;return}
+ const fps=+$('#vidFps').value||12;
+ if(ts-vidLast>=1000/fps){vidLast=ts;drawVidFrame()}
+ vidRaf=requestAnimationFrame(vidTick);
+}
+function toggleVid(){
+ if(st.sourceKind!=='video'||!vid.duration)return;
+ if(vid.paused||vid.ended){
+  if(vid.ended)vid.currentTime=0;
+  vid.loop=$('#vidLoop').checked;
+  vid.play().then(()=>{updatePlayBtn();vidLast=0;vidRaf=requestAnimationFrame(vidTick)}).catch(()=>{});
+ }else stopVid();
+}
+function fromVideo(f){
+ if(f.size>50e6)return flash('That video is larger than 50 MB.',1);
+ stopVid();
+ if(vidUrl)URL.revokeObjectURL(vidUrl);
+ vidUrl=URL.createObjectURL(f);
+ vid.src=vidUrl;
+ vid.onloadedmetadata=()=>{
+  const w=vid.videoWidth,h=vid.videoHeight,k=Math.min(1,1280/Math.max(w,h));
+  src=document.createElement('canvas');src.width=Math.max(1,Math.round(w*k));src.height=Math.max(1,Math.round(h*k));
+  st.sourceKind='video';
+  $('#empty').hidden=true;st.fit=true;
+  $('#vidCtrl').hidden=false;$('#menuGif').hidden=false;$('#menuWebm').hidden=false;
+  $('#vidSeek').max=vid.duration||1;$('#vidSeek').value=0;
+  if(f.name&&$('#title').value==='Untitled artwork')$('#title').value=f.name.replace(/\.[^.]+$/,'').slice(0,40);
+  vid.currentTime=0;
+  vid.onseeked=()=>{vid.onseeked=null;drawVidFrame();openSec('s-video');if(matchMedia('(max-width:900px)').matches)sheet(false)};
+ };
+ vid.onerror=()=>flash("That video format couldn't be played in this browser.",1);
+}
+vid.onended=()=>{updatePlayBtn();if(vidRaf){cancelAnimationFrame(vidRaf);vidRaf=0}};
+
 function useImage(el,name){
+ stopVid();$('#vidCtrl').hidden=true;$('#menuGif').hidden=true;$('#menuWebm').hidden=true;
  const w=el.naturalWidth||el.width,h=el.naturalHeight||el.height,k=Math.min(1,1600/Math.max(w,h));
  src=document.createElement('canvas');src.width=Math.max(1,Math.round(w*k));src.height=Math.max(1,Math.round(h*k));
  src.getContext('2d').drawImage(el,0,0,src.width,src.height);
@@ -328,7 +388,8 @@ function useImage(el,name){
 }
 function fromFile(f){
  if(!f)return;
- if(!/^image\/(png|jpe?g|webp|gif|bmp|avif)$/.test(f.type))return flash('Unsupported file. Use PNG, JPEG, WebP or GIF.',1);
+ if(/^video\//.test(f.type))return fromVideo(f);
+ if(!/^image\/(png|jpe?g|webp|gif|bmp|avif)$/.test(f.type))return flash('Unsupported file. Use PNG, JPEG, WebP, GIF, MP4 or WebM.',1);
  if(f.size>25e6)return flash('That image is larger than 25 MB.',1);
  const u=URL.createObjectURL(f),i=new Image();
  i.onload=()=>{useImage(i,f.name);URL.revokeObjectURL(u);if(matchMedia('(max-width:900px)').matches)sheet(false)};
@@ -344,10 +405,18 @@ function sample(){
  useImage(c);if(matchMedia('(max-width:900px)').matches)sheet(false);flash('Showing a sample image');
 }
 const pick=()=>$('#file').click();
+const pickVid=()=>$('#vidFile').click();
 $('#file').onchange=e=>{fromFile(e.target.files[0]);e.target.value=''};
+$('#vidFile').onchange=e=>{fromFile(e.target.files[0]);e.target.value=''};
 ['#pick','#pick2'].forEach(s=>$(s).onclick=pick);
+['#pickVid','#pickVid0'].forEach(s=>$(s).onclick=pickVid);
 ['#sample','#sample2'].forEach(s=>$(s).onclick=sample);
 $('#tryText').onclick=()=>{openSec('s-text');buildTextCanvas(true)};
+$('#vidPlay').onclick=toggleVid;
+$('#vidSeek').addEventListener('input',e=>{if(st.sourceKind==='video'){stopVid();vid.currentTime=+e.target.value;vid.onseeked=()=>{vid.onseeked=null;drawVidFrame()}}});
+$('#expGifBtn').onclick=()=>exp('gif');
+$('#expWebmBtn').onclick=()=>exp('webm');
+$('#cancelVidExp').onclick=()=>{vidCancel=true};
 ['dragenter','dragover'].forEach(t=>$('#screen').addEventListener(t,e=>{e.preventDefault();$('#empty').classList.add('drag')}));
 ['dragleave','drop'].forEach(t=>$('#screen').addEventListener(t,e=>{e.preventDefault();$('#empty').classList.remove('drag')}));
 $('#screen').addEventListener('drop',e=>fromFile(e.dataTransfer.files[0]));
@@ -384,9 +453,124 @@ function buildHtml(){
  }).join('\n');
  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escXml($('#title').value||'ASCII Studio')}</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:${out.bg};padding:24px}pre{margin:0;font:14px/${(CW*out.asp).toFixed(1)}px "JetBrains Mono",Consolas,monospace;color:${out.fg}}</style></head><body><pre>${rowsHtml}</pre></body></html>`;
 }
+/* ---------- GIF89a & WebM video export ---------- */
+function buildGifPalette(){
+ const pal=new Uint8Array(768);let idx=0;
+ for(let r=0;r<6;r++)for(let g=0;g<6;g++)for(let b=0;b<6;b++){pal[idx++]=r*51;pal[idx++]=g*51;pal[idx++]=b*51}
+ for(let i=0;i<40;i++){const v=Math.round(i*255/39);pal[idx++]=v;pal[idx++]=v;pal[idx++]=v}
+ return pal;
+}
+function quantizeFrame(rgba){
+ const n=rgba.length>>2,out=new Uint8Array(n);
+ for(let i=0;i<n;i++){
+  const p=i<<2,r=rgba[p],g=rgba[p+1],b=rgba[p+2];
+  const mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+  if(mx-mn<14)out[i]=216+Math.round(((r+g+b)/3)*39/255);
+  else out[i]=Math.round(r/51)*36+Math.round(g/51)*6+Math.round(b/51);
+ }
+ return out;
+}
+function lzwEncode(indices){
+ const minBits=8,clear=256,eoi=257,out=[];
+ let bits=9,next=258,cur=0,curBits=0;
+ const emit=(code)=>{
+  cur|=code<<curBits;curBits+=bits;
+  while(curBits>=8){out.push(cur&255);cur>>=8;curBits-=8}
+ };
+ let dict=new Map();
+ const reset=()=>{dict.clear();bits=9;next=258};
+ emit(clear);
+ let pref=indices[0];
+ for(let i=1;i<indices.length;i++){
+  const c=indices[i],key=(pref<<8)|c;
+  if(dict.has(key)){pref=dict.get(key)}
+  else{
+   emit(pref);
+   if(next<4096){dict.set(key,next++);if(next>(1<<bits)&&bits<12)bits++}
+   else{emit(clear);reset()}
+   pref=c;
+  }
+ }
+ emit(pref);emit(eoi);
+ if(curBits>0)out.push(cur&255);
+ return out;
+}
+function encodeGif(frames,w,h,delayCs){
+ const bytes=[],w16=v=>bytes.push(v&255,(v>>8)&255),str=s=>{for(let i=0;i<s.length;i++)bytes.push(s.charCodeAt(i))};
+ str('GIF89a');w16(w);w16(h);bytes.push(0xF7,0,0);
+ const pal=buildGifPalette();for(let i=0;i<768;i++)bytes.push(pal[i]);
+ bytes.push(0x21,0xFF,11);str('NETSCAPE2.0');bytes.push(3,1,0,0,0);
+ for(const idxBuf of frames){
+  bytes.push(0x21,0xF9,4,0x04);w16(delayCs);bytes.push(0,0);
+  bytes.push(0x2C);w16(0);w16(0);w16(w);w16(h);bytes.push(0);
+  bytes.push(8);
+  const lzw=lzwEncode(idxBuf);
+  for(let i=0;i<lzw.length;i+=255){
+   const chunk=lzw.slice(i,i+255);
+   bytes.push(chunk.length);for(let j=0;j<chunk.length;j++)bytes.push(chunk[j]);
+  }
+  bytes.push(0);
+ }
+ bytes.push(0x3B);
+ return new Blob([new Uint8Array(bytes)],{type:'image/gif'});
+}
+const seekTo=t=>new Promise(res=>{vid.onseeked=()=>{vid.onseeked=null;res()};vid.currentTime=t});
+async function exportGif(){
+ if(vidBusy)return;
+ if(st.sourceKind!=='video'||!vid.duration)return flash('Load a video first to export an animated GIF.',1);
+ vidBusy=true;vidCancel=false;stopVid();$('#cancelVidExp').hidden=false;
+ const fps=+$('#vidFps').value||12,maxDur=Math.min(vid.duration,15),total=Math.max(1,Math.floor(maxDur*fps));
+ const gw=Math.min(640,cv.width),gh=Math.max(1,Math.round(cv.height*(gw/cv.width)));
+ const tmp=document.createElement('canvas');tmp.width=gw;tmp.height=gh;
+ const tctx=tmp.getContext('2d',{willReadFrequently:true});
+ const frames=[];
+ try{
+  for(let i=0;i<total;i++){
+   if(vidCancel){flash('GIF export cancelled',1);return}
+   stat('busy',`Encoding GIF… ${i+1}/${total}`);
+   await seekTo(i/fps);
+   drawVidFrame();
+   tctx.drawImage(cv,0,0,gw,gh);
+   frames.push(quantizeFrame(tctx.getImageData(0,0,gw,gh).data));
+   await new Promise(r=>setTimeout(r,0));
+  }
+  stat('busy','Packing GIF…');
+  await new Promise(r=>setTimeout(r,10));
+  dl(encodeGif(frames,gw,gh,Math.max(2,Math.round(100/fps))),fname()+'.gif');
+  flash('Saved .gif');
+ }finally{vidBusy=false;$('#cancelVidExp').hidden=true}
+}
+async function exportWebm(){
+ if(vidBusy)return;
+ if(st.sourceKind!=='video'||!vid.duration)return flash('Load a video first to export WebM.',1);
+ if(typeof MediaRecorder==='undefined'||!cv.captureStream)return flash('WebM recording is not supported in this browser.',1);
+ vidBusy=true;vidCancel=false;stopVid();$('#cancelVidExp').hidden=false;
+ const fps=+$('#vidFps').value||12,mime=MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm';
+ const stream=cv.captureStream(fps),rec=new MediaRecorder(stream,{mimeType:mime}),chunks=[];
+ rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+ const done=new Promise(res=>rec.onstop=res);
+ try{
+  await seekTo(0);drawVidFrame();
+  rec.start();
+  vid.loop=false;
+  await vid.play();
+  const tick=(ts)=>{
+   if(vidCancel||vid.paused||vid.ended){if(rec.state==='recording')rec.stop();return}
+   if(ts-vidLast>=1000/fps){vidLast=ts;drawVidFrame()}
+   stat('busy',`Recording WebM… ${fmtTime(vid.currentTime)} / ${fmtTime(vid.duration)}`);
+   requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  await done;
+  if(vidCancel){flash('WebM export cancelled',1);return}
+  dl(new Blob(chunks,{type:'video/webm'}),fname()+'.webm');
+  flash('Saved .webm');
+ }finally{stopVid();vidBusy=false;$('#cancelVidExp').hidden=true}
+}
+
 async function exp(k){
  if(raf){cancelAnimationFrame(raf);render()}
- if(!out)return flash('Add an image or text first',1);
+ if(!out)return flash('Add an image, video, or text first',1);
  if(k==='copy'){
   try{await navigator.clipboard.writeText(out.text)}
   catch{const t=document.createElement('textarea');t.value=out.text;document.body.append(t);t.select();document.execCommand('copy');t.remove()}
@@ -394,6 +578,8 @@ async function exp(k){
  }else if(k==='txt'){dl(new Blob([out.text],{type:'text/plain;charset=utf-8'}),fname()+'.txt');flash('Saved .txt')}
  else if(k==='svg'){dl(new Blob([buildSvg()],{type:'image/svg+xml;charset=utf-8'}),fname()+'.svg');flash('Saved .svg')}
  else if(k==='html'){dl(new Blob([buildHtml()],{type:'text/html;charset=utf-8'}),fname()+'.html');flash('Saved .html')}
+ else if(k==='gif')await exportGif();
+ else if(k==='webm')await exportWebm();
  else cv.toBlob(b=>{dl(b,fname()+'.png');flash('Saved .png')});
 }
 function menu(id,o){

@@ -10,13 +10,14 @@ On phones the tool rail becomes a bottom bar and the settings open as a bottom s
 
 ## Features
 - **Image input**: choose, drag and drop, paste from clipboard, or use a sample image
+- **Video & GIF**: load MP4, WebM, MOV, or OGG clips, scrub or play live ASCII playback (8–24 fps), and export animated `.gif` or `.webm` locally
 - **Text Art**: convert typed text into ASCII banners (5×7 Pixel Block, Bold Sans, Classic Serif, Terminal Mono) with left/center/right alignment
 - **Character sets**: classic, minimal, detailed, blocks, binary, `@ # $`, dots, custom, reverse order
 - **Size and tone**: width, contrast, brightness, saturation, aspect ratio (`Auto`, `1:1`, `16:9`, `4:3`), character height, reset
 - **Effects**: dithering (`None`, `Floyd–Steinberg`, `Atkinson`, `Ordered Bayer 4×4`), flip light and dark
 - **Color**: mono, single, two-tone, gradient presets (Aurora, Gold, Sunset, Matrix, Ice, Custom), full color, background color
 - **Workflow**: Undo/Redo history, local project saving (`localStorage`), named presets, live preview toggle, zoom/fit, plain-text Code view
-- **Export**: copy text, `.txt`, `.png`, `.svg`, `.html`
+- **Export**: copy text, `.txt`, `.png`, `.svg`, `.html`, plus animated `.gif` and `.webm` for video clips
 - **Shortcuts**: `Ctrl/Cmd+O` open, `Ctrl/Cmd+S` save, `Ctrl/Cmd+Z` / `Ctrl/Cmd+Shift+Z` undo/redo, `Ctrl/Cmd+C` copy, `+` `-` zoom, `0` fit
 
 ## Structure
