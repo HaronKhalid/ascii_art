@@ -40,7 +40,8 @@
      <button role="menuitem" data-x="svg"><i data-ic="code"></i>Save as .svg</button>
      <button role="menuitem" data-x="html"><i data-ic="globe"></i>Save as .html</button>
      <button role="menuitem" data-x="gif" id="menuGif" hidden><i data-ic="video"></i>Save as .gif</button>
-     <button role="menuitem" data-x="webm" id="menuWebm" hidden><i data-ic="video"></i>Save as .webm</button>
+     <button role="menuitem" data-x="webm-audio" id="menuWebmAudio" hidden><i data-ic="video"></i>Video with sound (.webm)</button>
+     <button role="menuitem" data-x="webm" id="menuWebm" hidden><i data-ic="video"></i>Video no sound (.webm)</button>
     </div>
    </div>
   </div>
@@ -66,14 +67,10 @@
    <button class="btn q ib" data-z="in" aria-label="Zoom in" title="Zoom in (+)"><i data-ic="zin"></i></button>
    <span class="tb-sep" aria-hidden="true"></span>
    <button class="btn q" data-z="fit" title="Fit to screen (0)"><i data-ic="fit"></i><span class="lbl">Fit</span></button>
-   <div class="seg" style="margin-left:auto">
-    <button data-v="preview" aria-pressed="true"><i data-ic="eye"></i><span class="lbl">Preview</span></button>
-    <button data-v="code" aria-pressed="false"><i data-ic="code"></i><span class="lbl">Code</span></button>
-   </div>
+   <button class="btn q" data-x="copy" style="margin-left:auto" title="Copy ASCII text (Ctrl+C)"><i data-ic="copy"></i><span class="lbl">Copy ASCII</span></button>
   </div>
   <div class="screen" id="screen">
    <canvas id="cv" aria-label="ASCII art preview" hidden></canvas>
-   <pre id="pre" hidden tabindex="0" aria-label="ASCII text output"></pre>
    <div class="empty" id="empty" tabindex="0">
     <b>Drop an image or video to begin</b>
     <p>Choose a photo or short clip, drag it here, paste an image, or create a Text Art banner. Everything stays on this device.</p>
@@ -114,9 +111,11 @@
      <div class="f"><label for="vidFps">FPS</label><select id="vidFps"><option value="8">8 fps</option><option value="12" selected>12 fps</option><option value="15">15 fps</option><option value="24">24 fps</option></select></div>
      <div class="f" style="align-self:end"><label class="chk"><input type="checkbox" id="vidLoop" checked> Loop</label></div>
     </div>
-    <div class="row2">
-     <button class="btn gold" id="expGifBtn"><i data-ic="dl"></i>Export .gif</button>
-     <button class="btn" id="expWebmBtn"><i data-ic="dl"></i>Export .webm</button>
+    <label class="chk"><input type="checkbox" id="vidMute" checked> Mute preview audio</label>
+    <div class="f">
+     <button class="btn gold" id="expVidAudioBtn"><i data-ic="dl"></i>Export Video (With Sound)</button>
+     <button class="btn" id="expVidMuteBtn"><i data-ic="dl"></i>Export Video (No Sound)</button>
+     <button class="btn" id="expGifBtn"><i data-ic="dl"></i>Export Animated .gif</button>
     </div>
     <button class="btn" id="cancelVidExp" hidden>Cancel export</button>
    </div>
