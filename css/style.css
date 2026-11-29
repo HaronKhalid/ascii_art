@@ -1,7 +1,7 @@
 :root{--bg:#0B1020;--sf:#111827;--rs:#172033;--gold:#D4AF37;--gh:#F0D27A;--cream:#F7F5EF;--slate:#64748B;--bd:#283449;--ok:#43C59E;--er:#E57373;--mut:#9AA7BC;--r:10px;
 --ui:Inter,Geist,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:"JetBrains Mono","IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;color-scheme:dark}
 *{box-sizing:border-box}
-html,body{height:100%}
+html,body{height:100%;width:100%;overflow-x:hidden}
 body{margin:0;background:var(--bg);color:var(--cream);font:14px/1.45 var(--ui);overflow:hidden}
 [hidden]{display:none!important}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -134,14 +134,17 @@ input[type=color]{width:48px;height:38px;padding:2px;border-radius:var(--r);bord
 .bar{padding:0 10px;font-size:12px;gap:8px}
 }
 @media(max-width:520px){
-.brand{font-size:13.5px;letter-spacing:.03em;gap:6px}
-.brand .ic{width:20px;height:20px}
+.brand{font-size:13px;letter-spacing:.03em;gap:6px}
+.brand .ic{width:19px;height:19px}
 #undoBtn,#redoBtn,.saved-pill{width:32px;min-height:32px;padding:0;justify-content:center}
-#expBtn{min-height:32px;padding:0 8px;gap:4px}
-#expBtn span,.lbl,.saved-pill span:not(.sdot){display:none}
+#expBtn{min-height:32px;padding:0 9px;gap:4px;font-size:12.5px}
+.lbl,.saved-pill span:not(.sdot){display:none}
 .empty{inset:8px;padding:14px}
 .empty b{font-size:17px}
 .empty p{font-size:13px}
 .empty .btn{min-height:36px;padding:0 12px;font-size:13px}
+}
+@media(max-width:355px){
+#expBtn span{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
