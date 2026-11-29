@@ -1,28 +1,29 @@
 # ASCII Studio
 
-Turn any photo into text art, right in your browser. Nothing is uploaded; it runs fully offline.
+Turn images into ASCII art in your browser. Everything runs locally; images are never uploaded.
 
-## Run it
-Open `index.html` in any browser. No install or server needed.
+**Run it:** open `index.html` in any browser (no build step, no server). Works as-is on GitHub Pages.
+
+## Layout
+Header (name, Export menu) · tool rail · canvas (Preview / Code, zoom, Fit) · Render settings · status bar.
+On phones the tool rail becomes a bottom bar and the settings open as a bottom sheet.
 
 ## Features
-- Photo input: choose, drag and drop, paste, or try the built-in sample
-- Character sets: Classic, Detailed, Blocks, `0 and 1`, `@ # $`, Dots, Letters, or your own
-- Color: gradient palettes, single color, two-tone, or the photo's own colors, plus background color
-- Controls: width, character height, brightness, contrast, flip light/dark
-- Export: copy text, save `.txt`, save PNG
-- Responsive layout for mobile and desktop, with light and dark mode
+- Image input: choose, drag and drop, paste, or a labelled sample image
+- Character sets: classic, minimal, detailed, blocks, binary, `@ # $`, dots, custom, reverse order
+- Size and tone: width, aspect ratio (Auto, 1:1, 16:9, 4:3), character height, brightness, contrast, flip, reset
+- Color: mono, single, two-tone, gradient presets (incl. gold), full color, background color
+- Presets, live preview toggle, zoom/fit, plain-text Code view
+- Export: copy text, `.txt`, `.png` (file name comes from the artwork name)
+- Shortcuts: Ctrl/Cmd+O open, Ctrl/Cmd+C copy, `+` `-` zoom, `0` fit
 
 ## Structure
 ```
-index.html        page markup
-css/style.css     styles
-js/script.js      image-to-ASCII logic and UI
-ascii_art.py      optional command-line converter (needs pillow)
+index.html        markup
+css/style.css     navy and gold design tokens, responsive layout
+js/script.js      state, render engine, zoom, import, export
+ascii_art.py      optional command-line converter (pip install pillow)
 ```
 
-## Command-line version
-```
-pip install pillow
-python ascii_art.py photo.jpg 110 > out.txt
-```
+## Not implemented yet
+Undo/redo, saved projects, Text Art, Layers, dithering.
